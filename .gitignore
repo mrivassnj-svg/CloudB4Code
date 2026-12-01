@@ -1,0 +1,6 @@
+lunchrush.db
+__pycache__/
+*.pyc
+*.pyo
+.env
+app/exported_lessons/

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Business — Cloud Before Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .onb-input {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 16px;
+      outline: none;
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .onb-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-mid);
+    }
+    .login-card label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 6px;
+    }
+    .onb-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card" style="max-width:480px;">
+
+    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--subtle);margin-bottom:16px;">
+      <span class="onb-dot"></span>Cloud Before Code
+    </p>
+    <h1 style="font-size:24px;font-weight:700;letter-spacing:-0.03em;margin-bottom:8px;line-height:1.2;">
+      Tell us about your business.
+    </h1>
+    <p class="sub" style="margin-bottom:28px;">
+      Every lesson will use <strong>your business</strong> as the scenario — not a fictional company.
+      Your cloud decisions, your context, your story.
+    </p>
+
+    <form method="post" action="/onboarding">
+
+      <label for="biz_name">What's your business called?</label>
+      <input type="text" id="biz_name" name="biz_name"
+        placeholder="e.g. TacoTrack, PetPal, QuickClean…"
+        maxlength="60" required autofocus class="onb-input">
+
+      <label for="biz_owner">What's your name or role?</label>
+      <input type="text" id="biz_owner" name="biz_owner"
+        placeholder="e.g. Jordan, the founder, Alex…"
+        maxlength="40" required class="onb-input">
+
+      <label for="biz_type">What kind of business is it?</label>
+      <select id="biz_type" name="biz_type" required class="onb-input">
+        <option value="" disabled selected>Choose a category…</option>
+        <option value="Food & delivery">Food &amp; delivery</option>
+        <option value="Retail & e-commerce">Retail &amp; e-commerce</option>
+        <option value="Health & fitness">Health &amp; fitness</option>
+        <option value="Education & tutoring">Education &amp; tutoring</option>
+        <option value="Events & ticketing">Events &amp; ticketing</option>
+        <option value="Home services">Home services</option>
+        <option value="Freelance & consulting">Freelance &amp; consulting</option>
+        <option value="Tech & software">Tech &amp; software</option>
+        <option value="Art & creative">Art &amp; creative</option>
+        <option value="Other">Other</option>
+      </select>
+
+      <label for="biz_description">Describe it in one sentence</label>
+      <input type="text" id="biz_description" name="biz_description"
+        placeholder="e.g. An app that lets customers order custom pet treats for delivery"
+        maxlength="140" required class="onb-input" style="margin-bottom:24px;">
+
+      <button type="submit" class="btn-primary">Start my lessons →</button>
+    </form>
+
+    <p style="margin-top:16px;font-size:12px;color:var(--muted);text-align:center;">
+      You can change your business name any time from the dashboard.
+    </p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cloud Before Code{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav>
+  <a class="nav-brand" href="/">Cloud <span>Before</span> Code</a>
+  <div class="nav-links">
+    {% if biz is defined and biz.name %}
+    <span style="font-size:12px;color:#adbac7;">{{ biz.name }}{% if biz.owner %} · {{ biz.owner }}{% endif %}</span>
+    <a href="/onboarding/reset" style="font-size:12px;">Change</a>
+    {% endif %}
+    <a href="/">All Lessons</a>
+    <a href="/logout">Log out</a>
+  </div>
+</nav>
+{% block content %}{% endblock %}
+</body>
+</html>

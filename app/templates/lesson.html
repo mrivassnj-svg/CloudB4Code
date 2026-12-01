@@ -1,0 +1,792 @@
+{% extends "base.html" %}
+{% block title %}Lesson {{ lesson.number }}: {{ lesson.title }} — Cloud Before Code{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="lesson-layout">
+
+    <!-- Sidebar -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-nav">
+        <div class="sidebar-nav-title">All Lessons</div>
+        {% for l in all_lessons %}
+        <a href="/lesson/{{ l.number }}/probe" class="{{ 'active' if l.number == lesson.number else '' }}">
+          <span class="sn">Lesson {{ l.number }}</span>
+          {{ l.title }}
+        </a>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main>
+      <div style="margin-bottom:6px;">
+        <span style="font-size:12px;color:var(--muted);">Lesson {{ lesson.number }} of 8</span>
+        <span class="badge badge-full" style="margin-left:8px;">Full lesson</span>
+        <!-- Progress indicator -->
+        <span class="progress-label" id="progress-label" style="margin-left:12px;font-size:12px;color:var(--muted);"></span>
+      </div>
+
+      <h1 class="page-title">{{ lesson.title }}</h1>
+      <p class="page-sub">{{ lesson.challenge }}</p>
+
+      <!-- ── STEP 0: Story ───────────────────────────────────────────────── -->
+      <div class="ls-step active" id="step-story">
+        <div class="story-box">
+          <strong>The Scene{% if biz is defined and biz.name %} — {{ biz.name }}{% endif %}</strong>
+          {{ lesson.story }}
+        </div>
+
+        <!-- Personalised note (only shown after the exploratory question) -->
+        {% if ai_feedback %}
+        <div class="personalised-banner">
+          <div>
+            <div class="personalised-banner-label">Based on your response</div>
+            <div class="personalised-banner-text">{{ ai_feedback }}</div>
+            {% if unclear_words %}
+            <div class="term-tags">
+              <span class="term-tag-label">Pay extra attention to:</span>
+              {% for w in unclear_words %}<span class="term-tag term-tag-focus">{{ w }}</span>{% endfor %}
+            </div>
+            {% endif %}
+            {% if understood_words %}
+            <div class="term-tags" style="margin-top:4px;">
+              <span class="term-tag-label">Already on your radar:</span>
+              {% for w in understood_words %}<span class="term-tag term-tag-known">{{ w }}</span>{% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="step-nav">
+          <button class="btn-step" onclick="goStep('step-explore')">Continue →</button>
+        </div>
+      </div>
+
+      <!-- ── STEP 1: Exploratory task ───────────────────────────────────── -->
+      <div class="ls-step" id="step-explore">
+        <div class="step-heading">Step 1 — Before the Vocabulary</div>
+        <div class="step-box step-explore">
+          <div class="step-label">🔍 Think First</div>
+          <p>{{ lesson.exploratory }}</p>
+          <p style="margin-top:10px;font-size:12px;color:var(--muted);">
+            Take a moment to jot down your thoughts — there is no wrong answer here.
+            {% if not ai_feedback %}
+            <br><a href="/lesson/{{ lesson.number }}/probe">Answer a quick question to customise this lesson →</a>
+            {% endif %}
+          </p>
+        </div>
+        <div class="step-nav">
+          <button class="btn-link-back" onclick="goStep('step-story')">← Back</button>
+          <button class="btn-step" onclick="startTerms()">I'm ready — show me the vocabulary →</button>
+        </div>
+      </div>
+
+      <!-- ── STEPS 2-N: One term at a time ─────────────────────────────── -->
+      {% set essential_list = essential %}
+      {% for term in essential_list %}
+      <div class="ls-step" id="step-term-{{ loop.index }}" data-term-step="{{ loop.index }}" data-term-total="{{ essential_list | length }}">
+
+        <div class="step-heading">
+          Term {{ loop.index }} of {{ essential_list | length }}
+          {% if unclear_words and term.word in unclear_words %}
+          <span class="focus-badge" style="margin-left:8px;">Focus term</span>
+          {% endif %}
+          {% if understood_words and term.word in understood_words %}
+          <span class="understood-badge" style="margin-left:8px;">You know this</span>
+          {% endif %}
+        </div>
+
+        <div class="term-card {% if unclear_words and term.word in unclear_words %}term-focus{% endif %}" id="term-{{ term.id }}">
+          <!-- Term name revealed with a soft fade-in after 0.4s -->
+          <div class="term-word term-reveal" id="tw-{{ term.id }}">{{ term.word }}</div>
+
+          <!-- Definition shown first without the word -->
+          <div class="term-teaser" id="tt-{{ term.id }}">
+            <em style="font-size:13px;color:var(--muted);">Read the description below and guess what this concept might be called before the name appears.</em>
+          </div>
+
+          <div class="term-def" style="margin-top:8px;">{{ term.definition }}</div>
+          <div class="term-row">
+            <span class="term-row-label">In plain language</span>
+            <span>{{ term.plain }}</span>
+          </div>
+          <div class="term-row">
+            <span class="term-row-label">At {% if biz is defined and biz.name %}{{ biz.name }}{% else %}LunchRush{% endif %}</span>
+            <span>{{ term.lunchrush }}</span>
+          </div>
+          <div class="term-limit">{{ term.analogy_limit }}</div>
+
+          <!-- Explain it back (inline, right here while the term is fresh) -->
+          <div class="explain-back" id="eb-{{ term.id }}">
+            <div class="eb-label">💬 Explain it back (optional — try it while it's fresh)</div>
+            <textarea class="eb-input" placeholder="Explain '{{ term.word }}' in your own words…" rows="2"
+              data-term-id="{{ term.id }}" data-term-word="{{ term.word }}"></textarea>
+            <button class="eb-btn" onclick="checkExplanation({{ term.id }})">Check →</button>
+            <div class="eb-feedback" id="ebf-{{ term.id }}" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn-link-back" onclick="prevTerm({{ loop.index }})">← Back</button>
+          {% if loop.last %}
+          <!-- Last term → unlock stretch then activity -->
+          {% if stretch %}
+          <button class="btn-step" onclick="goStep('step-stretch')">See optional terms →</button>
+          {% else %}
+          <button class="btn-step" onclick="goStep('step-activity')">On to the activity →</button>
+          {% endif %}
+          {% else %}
+          <button class="btn-step" onclick="goStep('step-term-{{ loop.index + 1 }}')">Got it — next term →</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- ── STRETCH TERMS (optional, single page) ──────────────────────── -->
+      {% if stretch %}
+      <div class="ls-step" id="step-stretch">
+        <div class="step-heading">Optional Stretch Terms</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">
+          These terms go deeper. They are not required for the main activity.
+        </p>
+        <div class="term-list">
+          {% for term in stretch %}
+          <div class="term-card" style="border-style:dashed;">
+            <div class="term-word" style="color:var(--muted);">{{ term.word }}</div>
+            <div class="term-def">{{ term.definition }}</div>
+            <div class="term-row">
+              <span class="term-row-label">In plain language</span>
+              <span>{{ term.plain }}</span>
+            </div>
+            <div class="term-row">
+              <span class="term-row-label">At LunchRush</span>
+              <span>{{ term.lunchrush }}</span>
+            </div>
+            <div class="term-limit">{{ term.analogy_limit }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="step-nav">
+          <button class="btn-link-back" onclick="goStep('step-term-{{ essential | length }}')">← Back to last term</button>
+          <button class="btn-step" onclick="goStep('step-activity')">On to the activity →</button>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── ACTIVITY ────────────────────────────────────────────────────── -->
+      <div class="ls-step" id="step-activity">
+        <div class="step-heading">Step 2 — Activity</div>
+        <div class="step-box step-activity">
+          <div class="step-label">✏️ Practice</div>
+          <p>{{ lesson.activity }}</p>
+        </div>
+        <div class="step-nav">
+          {% if stretch %}
+          <button class="btn-link-back" onclick="goStep('step-stretch')">← Back</button>
+          {% else %}
+          <button class="btn-link-back" onclick="goStep('step-term-{{ essential | length }}')">← Back to terms</button>
+          {% endif %}
+          <button class="btn-step" onclick="goStep('step-explain')">I've done the activity →</button>
+        </div>
+      </div>
+
+      <!-- ── EXPLAIN IT TWICE ───────────────────────────────────────────── -->
+      <div class="ls-step" id="step-explain">
+        <div class="step-heading">Step 3 — Explain It Twice</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+          Explaining something two ways — once simply, once with the vocabulary — is one of the strongest ways to know if you understand it.
+        </p>
+        <div class="explain-grid">
+          <div class="explain-box">
+            <div class="explain-label">To Jordan (no jargon)</div>
+            <p class="explain-prompt">{{ lesson.explain_plain }}</p>
+          </div>
+          <div class="explain-box">
+            <div class="explain-label">To Alex (use the vocabulary)</div>
+            <p class="explain-prompt">{{ lesson.explain_tech }}</p>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-link-back" onclick="goStep('step-activity')">← Back</button>
+          <button class="btn-step" onclick="goStep('step-exit')">Ready for the exit check →</button>
+        </div>
+      </div>
+
+      <!-- ── EXIT CHECK ─────────────────────────────────────────────────── -->
+      <div class="ls-step" id="step-exit">
+        <div class="step-heading">Step 4 — Exit Check</div>
+
+        <!-- Illustration: visual scene before questions appear -->
+        {% if lesson_svg %}
+        <div class="exit-illustration">
+          <div class="exit-illus-label">📌 Think back to this lesson's scenario before you answer</div>
+          <div class="exit-illus-svg">{{ lesson_svg | safe }}</div>
+        </div>
+        {% endif %}
+
+        <p class="exit-intro">
+          Three questions — one at a time. Write your answer and get feedback before moving on.
+        </p>
+
+        <!-- Q1 -->
+        <div class="exit-card" id="eq-1">
+          <div class="exit-q-num">Question 1 of 3</div>
+          <div class="exit-q-text">{{ lesson.exit_q1 }}</div>
+          <textarea class="exit-answer" id="ea-1" placeholder="Write your answer here…" rows="3"></textarea>
+          <div class="exit-q-actions">
+            <button class="btn-step btn-check" onclick="checkExit(1, {{ lesson.number | tojson }}, {{ lesson.exit_q1 | tojson }})">Check my answer →</button>
+          </div>
+          <div class="exit-feedback" id="ef-1" style="display:none;"></div>
+          <div class="exit-hint-row" id="eh-1" style="display:none;">
+            <button class="hint-toggle" onclick="toggleHint(1)">💡 Show hint</button>
+            <div class="hint-text" id="ht-1" style="display:none;"></div>
+          </div>
+          <div class="exit-next" id="en-1" style="display:none;">
+            <button class="btn-step btn-next-q" onclick="showExitQ(2)">Next question →</button>
+          </div>
+        </div>
+
+        <!-- Q2 (locked until Q1 answered) -->
+        <div class="exit-card exit-locked" id="eq-2">
+          <div class="exit-q-num">Question 2 of 3</div>
+          <div class="exit-q-text">{{ lesson.exit_q2 }}</div>
+          <textarea class="exit-answer" id="ea-2" placeholder="Write your answer here…" rows="3" disabled></textarea>
+          <div class="exit-q-actions">
+            <button class="btn-step btn-check" onclick="checkExit(2, {{ lesson.number | tojson }}, {{ lesson.exit_q2 | tojson }})" disabled>Check my answer →</button>
+          </div>
+          <div class="exit-feedback" id="ef-2" style="display:none;"></div>
+          <div class="exit-hint-row" id="eh-2" style="display:none;">
+            <button class="hint-toggle" onclick="toggleHint(2)">💡 Show hint</button>
+            <div class="hint-text" id="ht-2" style="display:none;"></div>
+          </div>
+          <div class="exit-next" id="en-2" style="display:none;">
+            <button class="btn-step btn-next-q" onclick="showExitQ(3)">Next question →</button>
+          </div>
+        </div>
+
+        <!-- Q3 (locked until Q2 answered) -->
+        <div class="exit-card exit-locked" id="eq-3">
+          <div class="exit-q-num">Question 3 of 3</div>
+          <div class="exit-q-text">{{ lesson.exit_q3 }}</div>
+          <textarea class="exit-answer" id="ea-3" placeholder="Write your answer here…" rows="3" disabled></textarea>
+          <div class="exit-q-actions">
+            <button class="btn-step btn-check" onclick="checkExit(3, {{ lesson.number | tojson }}, {{ lesson.exit_q3 | tojson }})" disabled>Check my answer →</button>
+          </div>
+          <div class="exit-feedback" id="ef-3" style="display:none;"></div>
+          <div class="exit-hint-row" id="eh-3" style="display:none;">
+            <button class="hint-toggle" onclick="toggleHint(3)">💡 Show hint</button>
+            <div class="hint-text" id="ht-3" style="display:none;"></div>
+          </div>
+          <div class="exit-finish" id="en-3" style="display:none;">
+            <p class="exit-done-msg">✓ All three exit questions completed for this lesson.</p>
+          </div>
+        </div>
+
+        <div class="step-nav" style="flex-wrap:wrap;gap:10px;margin-top:24px;">
+          <button class="btn-link-back" onclick="goStep('step-explain')">← Back</button>
+          <a class="btn-accent" href="/lesson/{{ lesson.number }}/flashcards">🃏 Review with Flashcards</a>
+          {% if lesson.number < 8 %}
+          <a class="btn-secondary" href="/lesson/{{ lesson.number + 1 }}/probe">Next Lesson →</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Always-visible bottom nav (prev lesson) -->
+      {% if lesson.number > 1 %}
+      <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border);">
+        <a class="btn-secondary" href="/lesson/{{ lesson.number - 1 }}/probe" style="font-size:12px;">
+          ← Back to Lesson {{ lesson.number - 1 }}
+        </a>
+      </div>
+      {% endif %}
+
+    </main>
+  </div>
+</div>
+
+<style>
+/* ── Stepped layout ──────────────────────────────────────────────────────── */
+.ls-step {
+  display: none;
+  animation: fadeIn 0.25s ease;
+}
+.ls-step.active {
+  display: block;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.step-heading {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.step-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.btn-step {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 9px 20px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn-step:hover { opacity: 0.88; }
+
+.btn-link-back {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+.btn-link-back:hover { color: var(--text); }
+
+.progress-label {
+  font-weight: 600;
+}
+
+/* ── Term reveal (name fades in after short delay) ───────────────────────── */
+.term-reveal {
+  opacity: 0;
+  transition: opacity 0.6s ease 0.5s;
+}
+.term-reveal.shown {
+  opacity: 1;
+}
+.term-teaser {
+  transition: opacity 0.3s ease;
+}
+.term-teaser.hidden {
+  display: none;
+}
+
+/* ── Personalised note (shown after exploratory question) ────────────────── */
+.personalised-banner {
+  display: flex;
+  gap: 14px;
+  background: #f0f4ff;
+  border: 1px solid #c7d7f8;
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+.personalised-banner-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #3b82d4; margin-bottom: 4px; }
+.personalised-banner-text { font-size: 14px; color: #1f2328; line-height: 1.6; }
+.term-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.term-tag-label { font-size: 11px; color: #57606a; font-weight: 600; }
+.term-tag { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+.term-tag-focus { background: #fef3c7; color: #92400e; }
+.term-tag-known { background: #dcfce7; color: #166534; }
+
+/* ── Focus / understood badges ───────────────────────────────────────────── */
+.term-focus { border-left: 3px solid #f59e0b; }
+.focus-badge { font-size: 10px; font-weight: 700; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.understood-badge { font-size: 10px; font-weight: 700; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+
+/* ── Explain it back ─────────────────────────────────────────────────────── */
+.explain-back {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface);
+}
+.eb-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+.eb-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  margin-bottom: 6px;
+  box-sizing: border-box;
+}
+.eb-input:focus { border-color: var(--accent); }
+.eb-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 5px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.eb-btn:hover { background: var(--border); }
+.eb-feedback {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.eb-strong    { background: #dcfce7; border: 1px solid #bbf7d0; color: #166534; }
+.eb-developing{ background: #fef9c3; border: 1px solid #fde68a; color: #92400e; }
+.eb-beginning { background: #fee2e2; border: 1px solid #fecaca; color: #991b1b; }
+
+/* ── Exit check illustration ─────────────────────────────────────────────── */
+.exit-illustration {
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.exit-illus-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 8px 14px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.exit-illus-svg {
+  display: flex;
+  justify-content: center;
+  padding: 12px 10px;
+}
+.exit-illus-svg svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ── Exit check cards ────────────────────────────────────────────────────── */
+.exit-intro {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+.exit-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 20px 16px;
+  margin-bottom: 16px;
+  background: var(--bg);
+  transition: opacity 0.3s ease;
+}
+.exit-locked {
+  opacity: 0.42;
+  pointer-events: none;
+  user-select: none;
+}
+.exit-locked textarea { background: var(--surface); }
+.exit-q-num {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.exit-q-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+.exit-answer {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  margin-bottom: 10px;
+  box-sizing: border-box;
+}
+.exit-answer:focus { border-color: var(--accent); }
+.exit-q-actions { margin-bottom: 4px; }
+.btn-check { font-size: 13px; padding: 8px 18px; }
+.btn-check:disabled { opacity: 0.4; cursor: default; }
+.exit-feedback {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.exit-fb-strong    { background: #dcfce7; border: 1px solid #bbf7d0; color: #166534; }
+.exit-fb-developing{ background: #fef9c3; border: 1px solid #fde68a; color: #92400e; }
+.exit-fb-beginning { background: #fee2e2; border: 1px solid #fecaca; color: #991b1b; }
+
+/* score badge inside feedback */
+.exit-score-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.badge-strong     { background: #059669; color: #fff; }
+.badge-developing { background: #d97706; color: #fff; }
+.badge-beginning  { background: #dc2626; color: #fff; }
+
+/* hint row */
+.exit-hint-row { margin-top: 10px; }
+.hint-toggle {
+  background: none;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.hint-toggle:hover { background: var(--surface); color: var(--text); }
+.hint-text {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #78350f;
+  line-height: 1.5;
+}
+.exit-next { margin-top: 12px; }
+.btn-next-q { font-size: 13px; padding: 8px 18px; }
+.exit-finish { margin-top: 14px; }
+.exit-done-msg {
+  font-size: 14px;
+  font-weight: 600;
+  color: #166534;
+  padding: 10px 14px;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+}
+</style>
+
+<script>
+// ── Step navigation ──────────────────────────────────────────────────────────
+
+const TOTAL_TERMS = {{ essential | length }};
+
+function goStep(stepId) {
+  document.querySelectorAll('.ls-step').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(stepId);
+  if (!target) return;
+  target.classList.add('active');
+  target.scrollIntoView({behavior: 'smooth', block: 'start'});
+
+  const termStep = target.dataset.termStep;
+  if (termStep) {
+    revealTermName(target);
+    updateProgress(parseInt(termStep, 10));
+  } else {
+    updateProgressLabel(stepId);
+  }
+}
+
+function startTerms() {
+  goStep('step-term-1');
+}
+
+function prevTerm(currentIndex) {
+  if (currentIndex <= 1) {
+    goStep('step-explore');
+  } else {
+    goStep('step-term-' + (currentIndex - 1));
+  }
+}
+
+function revealTermName(stepEl) {
+  const termWord = stepEl.querySelector('.term-reveal');
+  const teaser   = stepEl.querySelector('.term-teaser');
+  if (!termWord) return;
+  termWord.classList.remove('shown');
+  if (teaser) teaser.classList.remove('hidden');
+  void termWord.offsetWidth;
+  setTimeout(() => {
+    termWord.classList.add('shown');
+    if (teaser) teaser.classList.add('hidden');
+  }, 500);
+}
+
+function updateProgress(termIndex) {
+  const el = document.getElementById('progress-label');
+  if (el) el.textContent = 'Term ' + termIndex + ' of ' + TOTAL_TERMS;
+}
+
+function updateProgressLabel(stepId) {
+  const el = document.getElementById('progress-label');
+  if (!el) return;
+  const labels = {
+    'step-story':    'Scene',
+    'step-explore':  'Think First',
+    'step-stretch':  'Stretch Terms',
+    'step-activity': 'Activity',
+    'step-explain':  'Explain It Twice',
+    'step-exit':     'Exit Check',
+  };
+  el.textContent = labels[stepId] || '';
+}
+
+// ── Explain-it-back ──────────────────────────────────────────────────────────
+
+async function checkExplanation(termId) {
+  const textarea = document.querySelector(`[data-term-id="${termId}"]`);
+  const response = textarea.value.trim();
+  if (!response) return;
+
+  const btn = textarea.nextElementSibling;
+  btn.textContent = 'Checking…';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/explain-check', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({term_id: termId, response: response})
+    });
+    const data = await res.json();
+
+    const fbDiv = document.getElementById(`ebf-${termId}`);
+    fbDiv.style.display = 'block';
+    fbDiv.className = `eb-feedback eb-${data.score}`;
+
+    const scoreLabel = {
+      strong:     '✓ Strong',
+      developing: '~ Developing',
+      beginning:  '↺ Keep going'
+    }[data.score] || data.score;
+    fbDiv.innerHTML = `<strong>${scoreLabel}</strong> — ${data.comment}`;
+  } catch(e) {
+    const fbDiv = document.getElementById(`ebf-${termId}`);
+    fbDiv.style.display = 'block';
+    fbDiv.className = 'eb-feedback eb-developing';
+    fbDiv.textContent = 'Could not check your answer right now — try again.';
+  } finally {
+    btn.textContent = 'Check →';
+    btn.disabled = false;
+  }
+}
+
+// ── Exit check ───────────────────────────────────────────────────────────────
+
+async function checkExit(qNum, lessonNumber, question) {
+  const textarea = document.getElementById(`ea-${qNum}`);
+  const answer   = textarea.value.trim();
+  if (!answer) {
+    textarea.focus();
+    return;
+  }
+
+  const btn = textarea.closest('.exit-card').querySelector('.btn-check');
+  btn.textContent = 'Checking… (~10 s)';
+  btn.disabled = true;
+
+  const fbDiv   = document.getElementById(`ef-${qNum}`);
+  const hintRow = document.getElementById(`eh-${qNum}`);
+  const nextRow = document.getElementById(`en-${qNum}`);
+
+  try {
+    const res = await fetch('/api/exit-check', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({lesson_number: lessonNumber, question, answer})
+    });
+    const data = await res.json();
+
+    const scoreClass = {
+      strong:     'exit-fb-strong',
+      developing: 'exit-fb-developing',
+      beginning:  'exit-fb-beginning',
+    }[data.score] || 'exit-fb-developing';
+
+    const badgeClass = {
+      strong:     'badge-strong',
+      developing: 'badge-developing',
+      beginning:  'badge-beginning',
+    }[data.score] || 'badge-developing';
+
+    const scoreText = {
+      strong:     '✓ Strong',
+      developing: '~ Developing',
+      beginning:  '↺ Keep going',
+    }[data.score] || data.score;
+
+    fbDiv.style.display = 'block';
+    fbDiv.className = `exit-feedback ${scoreClass}`;
+    fbDiv.innerHTML =
+      `<span class="exit-score-badge ${badgeClass}">${scoreText}</span>${data.comment}`;
+
+    if (data.hint) {
+      document.getElementById(`ht-${qNum}`).textContent = data.hint;
+      hintRow.style.display = 'block';
+    }
+
+    if (nextRow) nextRow.style.display = 'block';
+
+  } catch(e) {
+    fbDiv.style.display = 'block';
+    fbDiv.className = 'exit-feedback exit-fb-developing';
+    fbDiv.textContent = 'Could not check your answer right now — try again.';
+    if (nextRow) nextRow.style.display = 'block';
+  } finally {
+    btn.textContent = 'Check my answer →';
+    btn.disabled = false;
+    textarea.disabled = true;
+  }
+}
+
+function showExitQ(qNum) {
+  const card = document.getElementById(`eq-${qNum}`);
+  if (!card) return;
+  card.classList.remove('exit-locked');
+  const ta  = card.querySelector('.exit-answer');
+  const btn = card.querySelector('.btn-check');
+  if (ta)  ta.disabled  = false;
+  if (btn) btn.disabled = false;
+  card.scrollIntoView({behavior: 'smooth', block: 'start'});
+  if (ta) setTimeout(() => ta.focus(), 300);
+}
+
+function toggleHint(qNum) {
+  const hintText   = document.getElementById(`ht-${qNum}`);
+  const toggleBtn  = document.getElementById(`eh-${qNum}`).querySelector('.hint-toggle');
+  if (hintText.style.display === 'none') {
+    hintText.style.display = 'block';
+    toggleBtn.textContent  = '💡 Hide hint';
+  } else {
+    hintText.style.display = 'none';
+    toggleBtn.textContent  = '💡 Show hint';
+  }
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  updateProgressLabel('step-story');
+});
+</script>
+{% endblock %}
