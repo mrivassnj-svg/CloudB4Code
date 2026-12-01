@@ -18,11 +18,15 @@ That is what "Cloud Before Code" means.
 
 ## What You Walk Away With
 
-After completing the three fully developed lessons, you will be able to:
+After completing all eight lessons, you will be able to:
 
 - **Explain cloud storage** — distinguish object storage from a database and justify which a business should use, in both plain and technical language
 - **Explain compute options** — describe virtual machines, containers, and serverless in plain English, compare their trade-offs, and correct the most common serverless misconception
+- **Explain networking** — trace a request through DNS, HTTP, and an API in plain language and with correct vocabulary
+- **Explain scaling** — describe what a load balancer does and identify when adding instances won't solve the problem
 - **Explain identity and access** — tell the difference between authentication and authorization, build a permissions table from a business policy, and define IAM and least privilege in your own words
+- **Explain release pipelines** — describe a CI/CD pipeline and distinguish continuous delivery from continuous deployment
+- **Explain monitoring** — separate observations from conclusions using metrics, logs, and alerts
 - **Speak two languages** — after every lesson, explain the same concept to a nontechnical business owner *and* to a technical teammate
 
 No coding. No cloud account. No software installation. Everything works on paper.
@@ -57,16 +61,18 @@ A **jargon journal** tracks every term across all lessons. Each entry captures t
 
 ## Lesson Status
 
-| # | Challenge | Status |
-|---|---|---|
-| 1 | What Does Our Online Business Need? | Outline |
-| **2** | **Where Should Our Information Go?** | **Full lesson ✓** |
-| **3** | **How Will Our Application Run?** | **Full lesson ✓** |
-| 4 | How Does an Order Travel? | Outline |
-| 5 | What Happens During the Lunch Rush? | Outline |
-| **6** | **Who Can Change the Menu?** | **Full lesson ✓** |
-| 7 | How Do We Release an Update? | Outline |
-| 8 | Why Are Orders Slow? | Outline |
+All eight lessons are fully available in the web app — story, vocabulary, activity, explain-it-twice prompts, and three exit questions each. The table below reflects the status of the **written instructor guide** in `docs/`.
+
+| # | Challenge | Web app | Instructor guide |
+|---|---|---|---|
+| 1 | What Does Our Online Business Need? | ✓ Complete | Outline |
+| **2** | **Where Should Our Information Go?** | ✓ Complete | **Full script ✓** |
+| **3** | **How Will Our Application Run?** | ✓ Complete | **Full script ✓** |
+| 4 | How Does an Order Travel? | ✓ Complete | Outline |
+| 5 | What Happens During the Lunch Rush? | ✓ Complete | Outline |
+| **6** | **Who Can Change What?** | ✓ Complete | **Full script ✓** |
+| 7 | How Do We Release an Update? | ✓ Complete | Outline |
+| 8 | Why Are Orders Slow? | ✓ Complete | Outline |
 
 ---
 
@@ -92,7 +98,7 @@ A **jargon journal** tracks every term across all lessons. Each entry captures t
 
 ## Project Status
 
-This is a college class project. Three of the eight lessons are fully developed into ready-to-use packs. The remaining five are concise teaching outlines.
+This is a college class project. All eight lessons are fully implemented in the web app. Three lessons have complete instructor scripts in `docs/`; the remaining five are concise teaching outlines.
 
 - Technical definitions throughout the materials are marked `[DRAFT — verify against official documentation]`. Cross-check against provider-neutral sources (NIST SP 800-145, CNCF glossary) before classroom use.
 - Pilot data tables in `evaluation/` are blank templates — they must be filled from actual volunteers, not invented data.
@@ -102,7 +108,7 @@ This is a college class project. Three of the eight lessons are fully developed 
 
 ## Running the Web App
 
-The interactive web app requires **Python 3.11+** and a locally running [Ollama](https://ollama.com) instance for AI features. The curriculum itself works without the app — see the [paper-based instructions](#start-here) above.
+The interactive web app requires **Python 3.11+** and a locally running [Ollama](https://ollama.com) instance for the feedback features. The curriculum itself works without the app — see the [paper-based instructions](#start-here) above.
 
 ### 1. Install dependencies
 
@@ -123,14 +129,14 @@ Generate a secure `SECRET_KEY`:
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-### 3. Set up Ollama (required for AI feedback)
+### 3. Set up Ollama (required for answer feedback)
 
 Install Ollama from [ollama.com](https://ollama.com), then pull the model:
 ```bash
 ollama pull llama3.2:1b
 ```
 
-Ollama must be running on `http://localhost:11434` before starting the app. AI features degrade gracefully if Ollama is unavailable — the curriculum still works, but probe feedback and answer-checking will not function.
+Ollama must be running on `http://localhost:11434` before starting the app. Feedback features degrade gracefully if Ollama is unavailable — the curriculum still works, but probe ranking and answer-checking will not function.
 
 ### 4. Start the server
 
@@ -152,7 +158,7 @@ cloud-before-code/
 ├── app/
 │   ├── main.py           # FastAPI application
 │   ├── database.py       # SQLAlchemy models + seed data
-│   ├── ai.py             # Ollama LLM integration
+│   ├── ai.py             # Ollama integration for answer feedback
 │   ├── requirements.txt
 │   ├── .env.example      # copy to .env and fill in values
 │   ├── static/
