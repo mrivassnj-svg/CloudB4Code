@@ -23,20 +23,20 @@ The CloudFormation stack does not create this; the function needs an
 image URI at creation time, so the repo comes first.
 
 ```bash
-aws ecr create-repository --repository-name cloudb4code-next --region us-east-1
+aws ecr create-repository --repository-name cloudb4code --region us-east-1
 ```
 
 ## 2. Build and push the image
 
 ```bash
 cd cloudb4code_next
-docker build -f Dockerfile.lambda -t cloudb4code-next .
+docker build -f Dockerfile.lambda -t cloudb4code .
 aws ecr get-login-password --region us-east-1 \
   | docker login --username AWS --password-stdin \
     123456789012.dkr.ecr.us-east-1.amazonaws.com
-docker tag cloudb4code-next:latest \
-  123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code-next:latest
-docker push 123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code-next:latest
+docker tag cloudb4code:latest \
+  123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code:latest
+docker push 123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code:latest
 ```
 
 Replace `123456789012` with your account ID in all three places.
@@ -48,10 +48,10 @@ it is usually a missing file in the build context.
 
 ```bash
 aws cloudformation deploy \
-  --template-file deploy/cloudb4code-next.yaml \
-  --stack-name cloudb4code-next \
+  --template-file deploy/cloudb4code.yaml \
+  --stack-name cloudb4code \
   --parameter-overrides \
-    ImageUri=123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code-next:latest \
+    ImageUri=123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code:latest \
   --capabilities CAPABILITY_IAM \
   --region us-east-1
 ```
@@ -59,7 +59,7 @@ aws cloudformation deploy \
 Then get the URL:
 
 ```bash
-aws cloudformation describe-stacks --stack-name cloudb4code-next \
+aws cloudformation describe-stacks --stack-name cloudb4code \
   --region us-east-1 --query 'Stacks[0].Outputs'
 ```
 
@@ -76,15 +76,15 @@ or update the function directly:
 
 ```bash
 aws lambda update-function-code \
-  --function-name cloudb4code-next \
-  --image-uri 123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code-next:latest \
+  --function-name cloudb4code \
+  --image-uri 123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code:latest \
   --region us-east-1
 ```
 
 ## 5. Logs and troubleshooting
 
 ```bash
-aws logs tail /aws/lambda/cloudb4code-next --follow --region us-east-1
+aws logs tail /aws/lambda/cloudb4code --follow --region us-east-1
 ```
 
 - `FunctionUrl` returns 502/503 on first load: usually a cold start
@@ -112,8 +112,8 @@ aws logs tail /aws/lambda/cloudb4code-next --follow --region us-east-1
 ## Tear down
 
 ```bash
-aws cloudformation delete-stack --stack-name cloudb4code-next --region us-east-1
-aws ecr delete-repository --repository-name cloudb4code-next --force --region us-east-1
+aws cloudformation delete-stack --stack-name cloudb4code --region us-east-1
+aws ecr delete-repository --repository-name cloudb4code --force --region us-east-1
 ```
 
 Deleting the stack deletes the EFS file system and all student state

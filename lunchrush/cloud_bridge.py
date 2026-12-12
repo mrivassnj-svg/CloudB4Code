@@ -314,7 +314,7 @@ def dns_vs_local(state, hostname=None):
         t1 = time.monotonic()
         req = urllib.request.Request(
             f"http://{target}/",
-            headers={"User-Agent": "cloudb4code-next-exercise/1.0"},
+            headers={"User-Agent": "cloudb4code-exercise/1.0"},
             method="HEAD")
         try:
             with urllib.request.urlopen(req, timeout=5) as resp:
@@ -502,7 +502,7 @@ def cicd_vs_local(state, repo=None, workflow_file=".github/workflows/tests.yml",
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "cloudb4code-next-exercise/1.0",
+        "User-Agent": "cloudb4code-exercise/1.0",
     }
     if gh_token:
         headers["Authorization"] = f"Bearer {gh_token}"

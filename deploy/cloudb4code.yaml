@@ -43,7 +43,7 @@ Parameters:
     Type: String
     Description: >
       ECR image URI for the Lambda function, e.g.
-      123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code-next:latest
+      123456789012.dkr.ecr.us-east-1.amazonaws.com/cloudb4code:latest
   VpcCidr:
     Type: String
     Default: 10.0.0.0/16
@@ -59,7 +59,7 @@ Resources:
       EnableDnsHostnames: true
       Tags:
         - Key: Name
-          Value: cloudb4code-next
+          Value: cloudb4code
 
   PrivateSubnetA:
     Type: AWS::EC2::Subnet
@@ -69,7 +69,7 @@ Resources:
       AvailabilityZone: !Select [0, !GetAZs ""]
       Tags:
         - Key: Name
-          Value: cloudb4code-next-private-a
+          Value: cloudb4code-private-a
 
   PrivateSubnetB:
     Type: AWS::EC2::Subnet
@@ -79,7 +79,7 @@ Resources:
       AvailabilityZone: !Select [1, !GetAZs ""]
       Tags:
         - Key: Name
-          Value: cloudb4code-next-private-b
+          Value: cloudb4code-private-b
 
   PrivateRouteTable:
     Type: AWS::EC2::RouteTable
@@ -87,7 +87,7 @@ Resources:
       VpcId: !Ref Vpc
       Tags:
         - Key: Name
-          Value: cloudb4code-next-private
+          Value: cloudb4code-private
 
   PrivateRouteTableAssociationA:
     Type: AWS::EC2::SubnetRouteTableAssociation
@@ -185,7 +185,7 @@ Resources:
       ThroughputMode: bursting
       FileSystemTags:
         - Key: Name
-          Value: cloudb4code-next-state
+          Value: cloudb4code-state
 
   MountTargetA:
     Type: AWS::EFS::MountTarget
@@ -279,14 +279,14 @@ Resources:
   LogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-      LogGroupName: /aws/lambda/cloudb4code-next
+      LogGroupName: /aws/lambda/cloudb4code
       RetentionInDays: 14
 
   # --- Lambda function: container image, private subnets, EFS state. ---
   Function:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: cloudb4code-next
+      FunctionName: cloudb4code
       PackageType: Image
       Code:
         ImageUri: !Ref ImageUri

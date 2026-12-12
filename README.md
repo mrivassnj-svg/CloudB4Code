@@ -162,8 +162,8 @@ third-party packages to install). It is the first step of the course
 rubric's cloud work — containerize, then host in the cloud.
 
 ```bash
-docker build -t cloudb4code-next .
-docker run -p 8000:8000 -v lunchrush_state:/app/lunchrush_state cloudb4code-next
+docker build -t cloudb4code .
+docker run -p 8000:8000 -v lunchrush_state:/app/lunchrush_state cloudb4code
 ```
 
 The image binds `0.0.0.0` inside the container (`python3 -m lunchrush web

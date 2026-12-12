@@ -2,7 +2,7 @@
 
 Milestone: prove the system is reliable and prove the student understands
 why it works. No new features. This is the next milestone after the
-Dec 9, 2026 initial commit (`39d1ee9`, `mrivassnj-svg/cloudb4code-next`).
+Dec 9, 2026 initial commit (`39d1ee9`, `mrivassnj-svg/CloudB4Code`).
 
 Source: external review of the Dec 9 repository snapshot, Dec 9, 2026.
 The review is fair. Its three "do not claim yet" points are correct:
@@ -202,7 +202,7 @@ three label names (Milestone 3), the real CI/CD pipeline exercise
     function SG allows out only NFS 2049 to EFS and HTTPS 443 to the
     CloudWatch Logs VPC endpoint. Built: `Dockerfile.lambda` (base
     images verified live against public ECR: lambda/python:3.12 and
-    awsguru/aws-lambda-adapter:0.9.1), `deploy/cloudb4code-next.yaml`
+    awsguru/aws-lambda-adapter:0.9.1), `deploy/cloudb4code.yaml`
     (20 resources, YAML-checked), `deploy/README.md` (full runbook).
     NOT deployed: no AWS account here; the build, push and deploy
     steps need Michael's AWS account + Docker. Expected cost about

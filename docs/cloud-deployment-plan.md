@@ -38,7 +38,7 @@ Internet
 Application Load Balancer  (public subnets, 2 availability zones)
    |
    v
-ECS Fargate task — cloudb4code-next container  (private subnets, no public IP)
+ECS Fargate task — cloudb4code container  (private subnets, no public IP)
    |  mounts EFS
    v
 EFS file system — lunchrush_state/ (business, story, labs, bounties, ledger)
@@ -86,7 +86,7 @@ Verify on the AWS pricing pages before committing to a budget.
 1. **AWS account** (Michael — only he can create it and put a payment method
    on it). Turn on MFA on the root user, create an IAM admin user, set the
    $10 / $25 budget alerts.
-2. **Push the image.** `docker build -t cloudb4code-next .` then push to ECR.
+2. **Push the image.** `docker build -t cloudb4code .` then push to ECR.
    The build has **not** been run yet — there is no Docker on the machine
    that wrote the Dockerfile, so the first build must happen on a machine
    with Docker, and the result reported before demoing it.
